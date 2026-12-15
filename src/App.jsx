@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import "./App.css";
 
 const products = [
@@ -68,11 +68,13 @@ function App() {
   const [category, setCategory] = useState("All");
   const [search, setSearch] = useState("");
   const [selectedProduct, setSelectedProduct] = useState(null);
+  const [selectedFeaturedBrand, setSelectedFeaturedBrand] = useState(null);
   const [selectedSize, setSelectedSize] = useState("M");
   const [selectedColor, setSelectedColor] = useState("");
   const [cartOpen, setCartOpen] = useState(false);
 
   const [checkoutOpen, setCheckoutOpen] = useState(false);
+  const [uploadedProducts, setUploadedProducts] = useState([]);
 
 const [customer, setCustomer] = useState({
   fullName: "",
@@ -83,20 +85,41 @@ const [customer, setCustomer] = useState({
   address: ""
 });
 
+useEffect(() => {
+  const savedProducts = JSON.parse(
+    localStorage.getItem("LAGOONProducts") || "[]"
+  );
+
+  const formattedProducts = savedProducts.map((product) => ({
+    ...product,
+    sizes: Array.isArray(product.sizes)
+      ? product.sizes
+      : (product.sizes || "").split(",").map((size) => size.trim()).filter(Boolean),
+
+    colors: Array.isArray(product.colors)
+      ? product.colors
+      : (product.colours || "").split(",").map((color) => color.trim()).filter(Boolean)
+  }));
+
+  setUploadedProducts(formattedProducts);
+}, []);
+
   const categories = [
     "All", "T-Shirts", "Jackets", "Shirts",
     "Shoes", "Hoodies", "Trousers"
   ];
 
-  const filteredProducts = products.filter((product) => {
-    const matchesCategory =
-      category === "All" || product.category === category;
+ const allProducts = [...products, ...uploadedProducts];
 
-    const matchesSearch =
-      product.name.toLowerCase().includes(search.toLowerCase());
+const filteredProducts = allProducts.filter((product) => {
+  const matchesCategory =
+    category === "All" || product.category === category;
 
-    return matchesCategory && matchesSearch;
-  });
+  const matchesSearch =
+    product.name.toLowerCase().includes(search.toLowerCase());
+
+  return matchesCategory && matchesSearch;
+});
 
   const cartCount = cart.reduce(
     (total, item) => total + item.quantity, 0
@@ -105,6 +128,7 @@ const [customer, setCustomer] = useState({
   const cartTotal = cart.reduce(
     (total, item) => total + item.price * item.quantity, 0
   );
+  
 
   function openProduct(product) {
     setSelectedProduct(product);
@@ -125,6 +149,8 @@ const [customer, setCustomer] = useState({
             : item
         );
       }
+
+      
 
       return [
         ...current,
@@ -159,57 +185,135 @@ const [customer, setCustomer] = useState({
     );
   }
 
+  const featuredBrands = JSON.parse(
+  localStorage.getItem("LAGOONSellers") || "[]"
+).filter(
+  (seller) => seller.status === "Approved" && seller.featured
+);
+
   return (
     <div className="website">
 
-      <div className="announcement">
-        FREE DELIVERY ON SELECTED ORDERS
-      </div>
+      
+<header className="reference-header">
+  <div className="brand-name">
+    LAGOON
+  </div>
 
-      <header className="navbar">
-        <a className="logo" href="#home">
-          TRADEWARE<span>.</span>
-        </a>
+  <input
+    className="reference-search"
+    type="search"
+    placeholder="Search for brands, products..."
+    value={search}
+    onChange={(e) => setSearch(e.target.value)}
+  />
 
-        <nav>
-          <a href="#home">Home</a>
-          <a href="#shop">Shop</a>
-          <a href="#about">About</a>
-          <a href="#contact">Contact</a>
-        </nav>
+  <button
+    className="reference-cart"
+    onClick={() => setCartOpen(true)}
+  >
+    CART ({cartCount})
+  </button>
+</header>
 
-        <button className="cart" onClick={() => setCartOpen(true)}>
-          BAG ({cartCount})
-        </button>
-      </header>
 
-      <section className="hero" id="home">
-        <div className="hero-text">
-          <p>THE NEW COLLECTION</p>
-          <h2>STYLE IS A<br />STATEMENT.</h2>
+      
+<section className="marketplace-hero" id="home">
+  <h1>WELCOME TO LAGOON</h1>
 
-          <p className="description">
-            Discover modern menswear designed
-            for confidence, comfort and individuality.
-          </p>
+  <p>
+    Discover fashion. Support brands. Shop your style.
+  </p>
 
-          <a href="#shop" className="shop-button">
-            EXPLORE COLLECTION →
-          </a>
+  <div className="hero-buttons">
+    <a href="#shop" className="start-shopping">
+      START SHOPPING
+    </a>
+
+    <button
+  className="sell-brand"
+  onClick={() => window.location.href = "/seller"}
+>
+  SELL YOUR BRAND
+</button>
+  </div>
+
+
+
+
+
+<div className="sprite-scene">
+  <div className="shopper-track">
+
+    <img
+      src="/LAGOON-shopper.gif"
+      className="sprite-character"
+      alt="Shopper walking and pushing a trolley"
+    />
+
+    <div className="falling-product sneaker-drop">
+      <img src={products[3].image} alt="Sneakers" />
+      <span>₦55,000</span>
+    </div>
+
+    <div className="falling-product jacket-drop">
+      <img src={products[1].image} alt="Jacket" />
+      <span>₦45,000</span>
+    </div>
+
+    <div className="falling-product shirt-drop">
+      <img src={products[2].image} alt="Shirt" />
+      <span>₦25,000</span>
+    </div>
+         {/* PRODUCTS ALREADY IN THE TROLLEY */}
+
+     <div className="collected-product sneaker-collected">
+      <img src={products[3].image} alt="Sneakers" />
+    </div>
+
+   <div className="collected-product jacket-collected">
+    <img src={products[1].image} alt="Jacket" />
+    </div>
+
+      <div className="collected-product shirt-collected">
+         <img src={products[2].image} alt="Shirt" />
+    </div>
+
+  </div>
+</div>
+
+
+
+</section>
+
+          {featuredBrands.length > 0 && (
+  <section className="featured-section">
+    <p className="small-title">OUR SPOTLIGHT</p>
+    <h2>FEATURED BRANDS</h2>
+
+    <div className="featured-brands">
+      {featuredBrands.map((seller, index) => (
+        <div
+  className="featured-brand-card"
+  key={index}
+  onClick={() => setSelectedFeaturedBrand(seller)}
+  style={{ cursor: "pointer" }}
+>
+          {seller.logoData && (
+            <img
+              src={seller.logoData}
+              alt={seller.brandName}
+            />
+          )}
+
+          <h3>{seller.brandName}</h3>
+          <p>{seller.category}</p>
+          <span>FEATURED BRAND</span>
         </div>
-
-        <div className="hero-image">
-          <img
-            src="https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?w=1200"
-            alt="Modern fashion collection"
-          />
-        </div>
-      </section>
-
-      <section className="intro" id="about">
-        <p>NOT JUST CLOTHING. IT'S YOUR IDENTITY.</p>
-        <h2>Elevate your everyday style.</h2>
-      </section>
+      ))}
+    </div>
+  </section>
+)}
 
       <section className="shop-section" id="shop">
         <p className="small-title">CURATED FOR YOU</p>
@@ -250,6 +354,11 @@ const [customer, setCustomer] = useState({
               </div>
 
               <p>{product.category}</p>
+              {product.brandName && (
+  <span className="product-brand">
+    By {product.brandName}
+  </span>
+)}
               <h3>{product.name}</h3>
               <strong>{money(product.price)}</strong>
 
@@ -278,14 +387,14 @@ const [customer, setCustomer] = useState({
 
       <section className="contact" id="contact">
         <h2>NEED HELP WITH YOUR ORDER?</h2>
-        <p>Contact the Tradeware team.</p>
+        <p>Contact the LAGOON team.</p>
         <a href="https://wa.me/2340000000000">
           CHAT WITH US ON WHATSAPP
         </a>
       </section>
 
       <footer>
-        <h2>TRADEWARE.</h2>
+        <h2>LAGOON.</h2>
         <p>STYLE THAT SPEAKS. © 2026</p>
       </footer>
 
@@ -323,7 +432,7 @@ const [customer, setCustomer] = useState({
               <h4>SELECT SIZE</h4>
 
               <div className="size-options">
-                {sizes.map((size) => (
+                {(selectedProduct.sizes || sizes).map((size) => (
                   <button
                     key={size}
                     className={selectedSize === size ? "chosen" : ""}
@@ -337,7 +446,7 @@ const [customer, setCustomer] = useState({
               <h4>SELECT COLOUR</h4>
 
               <div className="color-options">
-                {selectedProduct.colors.map((color) => (
+               {(selectedProduct.colors || []).map((color) => (
                   <button
                     key={color}
                     className={selectedColor === color ? "chosen" : ""}
@@ -364,6 +473,50 @@ const [customer, setCustomer] = useState({
           </div>
         </div>
       )}
+
+      {selectedFeaturedBrand && (
+  <div
+    className="modal-backdrop"
+    onClick={() => setSelectedFeaturedBrand(null)}
+  >
+    <div
+      className="product-modal"
+      onClick={(e) => e.stopPropagation()}
+    >
+      <button
+        className="close-button"
+        onClick={() => setSelectedFeaturedBrand(null)}
+      >
+        ×
+      </button>
+
+      {selectedFeaturedBrand.logoData && (
+        <img
+          src={selectedFeaturedBrand.logoData}
+          alt={selectedFeaturedBrand.brandName}
+        />
+      )}
+
+      <div className="modal-details">
+        <p className="small-title">FEATURED BRAND</p>
+
+        <h2>{selectedFeaturedBrand.brandName}</h2>
+
+        <p>
+          Category: {selectedFeaturedBrand.category}
+        </p>
+
+        <p>
+          {selectedFeaturedBrand.description}
+        </p>
+
+        <p>
+          Contact: {selectedFeaturedBrand.email}
+        </p>
+      </div>
+    </div>
+  </div>
+)}
 
       {cartOpen && (
         <div
@@ -539,468 +692,8 @@ const [customer, setCustomer] = useState({
           </div>
         </div>
       )}
-
-      {checkoutOpen && (
-        <div
-          className="modal-backdrop"
-          onClick={() => setCheckoutOpen(false)}
-        >
-          <div
-            className="product-modal checkout-modal"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <button
-              className="close-button"
-              onClick={() => setCheckoutOpen(false)}
-            >
-              ×
-            </button>
-
-            <h2>DELIVERY DETAILS</h2>
-            <p>Please enter your information to continue.</p>
-
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                alert("Your delivery details have been received!");
-              }}
-            >
-              <input
-                type="text"
-                placeholder="Full Name"
-                value={customer.fullName}
-                onChange={(e) =>
-                  setCustomer({ ...customer, fullName: e.target.value })
-                }
-                required
-              />
-
-              <input
-                type="tel"
-                placeholder="Phone Number"
-                value={customer.phone}
-                onChange={(e) =>
-                  setCustomer({ ...customer, phone: e.target.value })
-                }
-                required
-              />
-
-              <input
-                type="email"
-                placeholder="Email Address"
-                value={customer.email}
-                onChange={(e) =>
-                  setCustomer({ ...customer, email: e.target.value })
-                }
-                required
-              />
-
-              <input
-                type="text"
-                placeholder="State"
-                value={customer.state}
-                onChange={(e) =>
-                  setCustomer({ ...customer, state: e.target.value })
-                }
-                required
-              />
-
-              <input
-                type="text"
-                placeholder="City"
-                value={customer.city}
-                onChange={(e) =>
-                  setCustomer({ ...customer, city: e.target.value })
-                }
-                required
-              />
-
-              <textarea
-                placeholder="Full Delivery Address"
-                value={customer.address}
-                onChange={(e) =>
-                  setCustomer({ ...customer, address: e.target.value })
-                }
-                required
-              />
-
-              <button type="submit" className="add-button checkout-button">
-                CONTINUE
-              </button>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {checkoutOpen && (
-        <div
-          className="modal-backdrop"
-          onClick={() => setCheckoutOpen(false)}
-        >
-          <div
-            className="product-modal checkout-modal"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <button
-              className="close-button"
-              onClick={() => setCheckoutOpen(false)}
-            >
-              ×
-            </button>
-
-            <h2>DELIVERY DETAILS</h2>
-            <p>Please enter your information to continue.</p>
-
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                alert("Your delivery details have been received!");
-              }}
-            >
-              <input
-                type="text"
-                placeholder="Full Name"
-                value={customer.fullName}
-                onChange={(e) =>
-                  setCustomer({ ...customer, fullName: e.target.value })
-                }
-                required
-              />
-
-              <input
-                type="tel"
-                placeholder="Phone Number"
-                value={customer.phone}
-                onChange={(e) =>
-                  setCustomer({ ...customer, phone: e.target.value })
-                }
-                required
-              />
-
-              <input
-                type="email"
-                placeholder="Email Address"
-                value={customer.email}
-                onChange={(e) =>
-                  setCustomer({ ...customer, email: e.target.value })
-                }
-                required
-              />
-
-              <input
-                type="text"
-                placeholder="State"
-                value={customer.state}
-                onChange={(e) =>
-                  setCustomer({ ...customer, state: e.target.value })
-                }
-                required
-              />
-
-              <input
-                type="text"
-                placeholder="City"
-                value={customer.city}
-                onChange={(e) =>
-                  setCustomer({ ...customer, city: e.target.value })
-                }
-                required
-              />
-
-              <textarea
-                placeholder="Full Delivery Address"
-                value={customer.address}
-                onChange={(e) =>
-                  setCustomer({ ...customer, address: e.target.value })
-                }
-                required
-              />
-
-              <button type="submit" className="add-button checkout-button">
-                CONTINUE
-              </button>
-            </form>
-          </div>
-        </div>
-      )}
-
-
-      {checkoutOpen && (
-        <div
-          className="modal-backdrop"
-          onClick={() => setCheckoutOpen(false)}
-        >
-          <div
-            className="product-modal checkout-modal"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <button
-              className="close-button"
-              onClick={() => setCheckoutOpen(false)}
-            >
-              ×
-            </button>
-
-            <h2>DELIVERY DETAILS</h2>
-            <p>Please enter your information to continue.</p>
-
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                alert("Your delivery details have been received!");
-              }}
-            >
-              <input
-                type="text"
-                placeholder="Full Name"
-                value={customer.fullName}
-                onChange={(e) =>
-                  setCustomer({ ...customer, fullName: e.target.value })
-                }
-                required
-              />
-
-              <input
-                type="tel"
-                placeholder="Phone Number"
-                value={customer.phone}
-                onChange={(e) =>
-                  setCustomer({ ...customer, phone: e.target.value })
-                }
-                required
-              />
-
-              <input
-                type="email"
-                placeholder="Email Address"
-                value={customer.email}
-                onChange={(e) =>
-                  setCustomer({ ...customer, email: e.target.value })
-                }
-                required
-              />
-
-              <input
-                type="text"
-                placeholder="State"
-                value={customer.state}
-                onChange={(e) =>
-                  setCustomer({ ...customer, state: e.target.value })
-                }
-                required
-              />
-
-              <input
-                type="text"
-                placeholder="City"
-                value={customer.city}
-                onChange={(e) =>
-                  setCustomer({ ...customer, city: e.target.value })
-                }
-                required
-              />
-
-              <textarea
-                placeholder="Full Delivery Address"
-                value={customer.address}
-                onChange={(e) =>
-                  setCustomer({ ...customer, address: e.target.value })
-                }
-                required
-              />
-
-              <button type="submit" className="add-button checkout-button">
-                CONTINUE
-              </button>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {checkoutOpen && (
-        <div
-          className="modal-backdrop"
-          onClick={() => setCheckoutOpen(false)}
-        >
-          <div
-            className="product-modal checkout-modal"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <button
-              className="close-button"
-              onClick={() => setCheckoutOpen(false)}
-            >
-              ×
-            </button>
-
-            <h2>DELIVERY DETAILS</h2>
-            <p>Please enter your information to continue.</p>
-
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                alert("Your delivery details have been received!");
-              }}
-            >
-              <input
-                type="text"
-                placeholder="Full Name"
-                value={customer.fullName}
-                onChange={(e) =>
-                  setCustomer({ ...customer, fullName: e.target.value })
-                }
-                required
-              />
-
-              <input
-                type="tel"
-                placeholder="Phone Number"
-                value={customer.phone}
-                onChange={(e) =>
-                  setCustomer({ ...customer, phone: e.target.value })
-                }
-                required
-              />
-
-              <input
-                type="email"
-                placeholder="Email Address"
-                value={customer.email}
-                onChange={(e) =>
-                  setCustomer({ ...customer, email: e.target.value })
-                }
-                required
-              />
-
-              <input
-                type="text"
-                placeholder="State"
-                value={customer.state}
-                onChange={(e) =>
-                  setCustomer({ ...customer, state: e.target.value })
-                }
-                required
-              />
-
-              <input
-                type="text"
-                placeholder="City"
-                value={customer.city}
-                onChange={(e) =>
-                  setCustomer({ ...customer, city: e.target.value })
-                }
-                required
-              />
-
-              <textarea
-                placeholder="Full Delivery Address"
-                value={customer.address}
-                onChange={(e) =>
-                  setCustomer({ ...customer, address: e.target.value })
-                }
-                required
-              />
-
-              <button type="submit" className="add-button checkout-button">
-                CONTINUE
-              </button>
-            </form>
-          </div>
-        </div>
-      )}
-      {checkoutOpen && (
-  <div className="modal-backdrop">
-    <div className="product-modal checkout-modal">
-      <button
-        className="close-button"
-        onClick={() => setCheckoutOpen(false)}
-      >
-        ×
-      </button>
-
-      <h2>DELIVERY DETAILS</h2>
-      <p>Please enter your information to continue.</p>
-
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          alert("Your delivery details have been received!");
-        }}
-      >
-        <input
-          type="text"
-          placeholder="Full Name"
-          value={customer.fullName}
-          onChange={(e) =>
-            setCustomer({ ...customer, fullName: e.target.value })
-          }
-          required
-        />
-
-        <input
-          type="tel"
-          placeholder="Phone Number"
-          value={customer.phone}
-          onChange={(e) =>
-            setCustomer({ ...customer, phone: e.target.value })
-          }
-          required
-        />
-
-        <input
-          type="email"
-          placeholder="Email Address"
-          value={customer.email}
-          onChange={(e) =>
-            setCustomer({ ...customer, email: e.target.value })
-          }
-          required
-        />
-
-        <input
-          type="text"
-          placeholder="State"
-          value={customer.state}
-          onChange={(e) =>
-            setCustomer({ ...customer, state: e.target.value })
-          }
-          required
-        />
-
-        <input
-          type="text"
-          placeholder="City"
-          value={customer.city}
-          onChange={(e) =>
-            setCustomer({ ...customer, city: e.target.value })
-          }
-          required
-        />
-
-        <textarea
-          placeholder="Full Delivery Address"
-          value={customer.address}
-          onChange={(e) =>
-            setCustomer({ ...customer, address: e.target.value })
-          }
-          required
-        />
-
-        <button type="submit" className="add-button checkout-button">
-          CONTINUE
-        </button>
-      </form>
-    </div>
-
-
-    </div>
-
-  
-     )}
-  
     </div>
   );
 }
-
 export default App;
 
