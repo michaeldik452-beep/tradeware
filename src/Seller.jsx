@@ -1,6 +1,6 @@
 
 import { useState, useEffect } from "react";
-import "./Seller.css";
+import "./seller.css";
 
 function Seller() {
   const [showDashboard, setShowDashboard] = useState(false);
