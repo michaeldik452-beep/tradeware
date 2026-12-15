@@ -246,7 +246,7 @@ const filteredProducts = allProducts.filter((product) => {
   <div className="shopper-track">
 
     <img
-      src="/LAGOON-shopper.gif"
+      src="/tradeware-shopper.gif"
       className="sprite-character"
       alt="Shopper walking and pushing a trolley"
     />
